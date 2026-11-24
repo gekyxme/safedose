@@ -1,0 +1,76 @@
+# SafeDose server: MQTT broker -> ingest (checks signatures) -> PostgreSQL -> Grafana.
+# First run: ./setup.sh   then: docker compose up -d   then open http://localhost:3000
+name: safedose
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/mosquitto/config/start.sh"]
+    environment:
+      DEVICE_ID: ${DEVICE_ID}
+      MQTT_DEVICE_PASSWORD: ${MQTT_DEVICE_PASSWORD}
+      MQTT_INGEST_PASSWORD: ${MQTT_INGEST_PASSWORD}
+    ports:
+      - "1883:1883"          # the ESP32 connects here over Wi-Fi
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: safedose
+      POSTGRES_USER: safedose
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+    volumes:
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safedose -d safedose"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ingest:
+    build: ./ingest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_USER: ingest
+      MQTT_PASSWORD: ${MQTT_INGEST_PASSWORD}
+      DATABASE_URL: postgresql://safedose:${POSTGRES_PASSWORD}@postgres:5432/safedose
+      DEVICE_KEYS: ${DEVICE_KEYS}
+
+  grafana:
+    image: grafana/grafana-oss:11.3.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/safedose.json
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:3000:3000"  # dashboard on this laptop only
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  mosquitto-data:
+  postgres-data:
+  grafana-data:

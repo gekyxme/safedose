@@ -1,0 +1,9 @@
+# Secrets: never commit
+src/secrets.h
+server/.env
+
+# Build output and editor files
+.pio/
+.dist/
+.vscode/
+.DS_Store

@@ -1,0 +1,12 @@
+# The ingest service reads every box's messages and answers with acks and commands.
+user ingest
+topic read safedose/#
+topic write safedose/+/ack
+topic write safedose/+/cmd
+
+# Every box logs in with its device ID as the username and may only use its own topics.
+pattern write safedose/%u/event
+pattern write safedose/%u/hb
+pattern write safedose/%u/status
+pattern read safedose/%u/ack
+pattern read safedose/%u/cmd
