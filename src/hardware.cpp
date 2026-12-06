@@ -112,7 +112,7 @@ char pollKey() {
     last = k;
     changedAt = millis();
   }
-  if (millis() - changedAt > 30 && k != reported) {
+  if (millis() - changedAt > 80 && k != reported) {
     reported = k;
     return k;  // 0 on release
   }
