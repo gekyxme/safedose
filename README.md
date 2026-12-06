@@ -195,7 +195,7 @@ All tunable settings are in `src/config.h`. Change them, then run `pio run -t up
 | `TEST_WINDOW_EVERY_MIN` | `5` | `120` | not used | Test-mode period. Windows start on whole multiples of it counted from midnight UTC, so `120` gives even hours in Pacific time. |
 | `DOSE_TIMES` | not used | not used | e.g. `{"08:00", "20:00"}` | Local times, in the `TIMEZONE` zone (Pacific by default). |
 | `WINDOW_LENGTH_MIN` | `2` | `30` | your choice | How long the latch stays open waiting for the dose. |
-| `HEARTBEAT_S` | `300` | `60` | `60` | Seconds between signed heartbeats. Use 45 or less if you want the dashboard to show ONLINE all the time. |
+| `HEARTBEAT_S` | `10` | `60` | `60` | Seconds between signed heartbeats. Use 45 or less if you want the dashboard to show ONLINE all the time. |
 | `REMIND_EVERY_S` | `60` | `600` | `60` | How often the buzzer repeats during an open window. |
 | `MQTT_REQUIRE_ACK` | `0` | `1` | `1` | `1`: an event leaves the EEPROM only after the server acknowledges it. See [ADR 0005](docs/adr/0005-qos0-with-application-acks.md). |
 | `FIRMWARE_VERSION` | `"0.1.0"` | `"0.2.0-72h"` | any | Sent in every heartbeat. The reliability queries filter on it. |
